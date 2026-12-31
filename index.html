@@ -7762,6 +7762,78 @@ function spSave() {
   }).catch(function (e) { b.disabled = false; toast(e.message, 'error'); });
 }
 </script>
+<style id="nav-group">
+.nx-grp{display:none}
+@media(min-width:901px){
+  body .nav-tabs .nx-item,body .nav-tabs #uxAdmin{display:none!important}
+  body .nav-tabs .nx-grp{display:inline-flex}
+  body .nav-tabs{justify-content:center}
+}
+#nxPanel{position:fixed;z-index:700;min-width:220px;padding:6px;background:#fff;border:1px solid #dbe2ee;border-radius:12px;box-shadow:0 12px 30px rgba(15,23,42,.18)}
+#nxPanel[hidden]{display:none}
+#nxPanel button{display:block;width:100%;text-align:left;border:0;background:none;padding:11px 14px;border-radius:8px;font:600 .875rem/1.3 inherit;font-family:inherit;color:#334155;cursor:pointer}
+#nxPanel button:hover,#nxPanel button.on{background:#eef2fb;color:#1c2d5e}
+html[data-theme="dark"] #nxPanel{background:#1e293b;border-color:#334155}
+html[data-theme="dark"] #nxPanel button{color:#e2e8f0}
+html[data-theme="dark"] #nxPanel button:hover,html[data-theme="dark"] #nxPanel button.on{background:#334155;color:#fff}
+</style>
+<script>
+(function () {
+  // Kategori menu (desktop). Ubah daftar ini untuk memindah halaman antar kategori.
+  var GROUPS = [
+    ['Report', 'ic-file', ['report', 'drain', 'cek']],
+    ['Analytics', 'ic-chart', ['dashboard', 'hq']],
+    ['Stock Card', 'ic-box', ['stock', 'support']],
+    ['Admin', 'ic-user', ['repair', 'audit', 'admin', 'recon']]
+  ];
+  var nav = document.querySelector('.nav-tabs'); if (!nav) return;
+  var panel = document.createElement('div'); panel.id = 'nxPanel'; panel.hidden = true; document.body.appendChild(panel);
+  var openBtn = null, groups = [];
+  function close() { panel.hidden = true; if (openBtn) openBtn.setAttribute('aria-expanded', 'false'); openBtn = null; }
+  function tab(page) { return nav.querySelector('.nav-tab[data-page="' + page + '"]'); }
+  function allowed(t) { return t.style.display !== 'none'; }   // hak akses tetap mengikuti aplikasi
+  function sync() {
+    groups.forEach(function (g) {
+      var on = g.tabs.some(function (t) { var p = document.getElementById('page-' + t.dataset.page); return p && p.classList.contains('active'); });
+      if (g.btn.classList.contains('active') !== on) g.btn.classList.toggle('active', on);
+      g.btn.style.display = g.tabs.some(allowed) ? '' : 'none';
+    });
+  }
+  function open(g) {
+    if (openBtn === g.btn) return close();
+    close(); panel.textContent = '';
+    g.tabs.filter(allowed).forEach(function (t) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = t.textContent;
+      var p = document.getElementById('page-' + t.dataset.page); if (p && p.classList.contains('active')) b.className = 'on';
+      b.onclick = function () { close(); showPage(t.dataset.page); sync(); };
+      panel.appendChild(b);
+    });
+    panel.hidden = false; openBtn = g.btn; g.btn.setAttribute('aria-expanded', 'true');
+    var r = g.btn.getBoundingClientRect();
+    panel.style.top = r.bottom + 4 + 'px';
+    panel.style.left = Math.max(8, Math.min(r.left, window.innerWidth - panel.offsetWidth - 8)) + 'px';
+  }
+  var notif = tab('notif');
+  GROUPS.forEach(function (d) {
+    var g = { tabs: d[2].map(tab).filter(Boolean) }; if (!g.tabs.length) return;
+    var b = g.btn = document.createElement('button');
+    b.type = 'button'; b.className = 'nav-tab nx-grp ic ' + d[1]; b.textContent = d[0] + ' \u25BE';
+    b.setAttribute('aria-expanded', 'false');
+    b.onclick = function (e) { e.stopPropagation(); open(g); };
+    if (d[0] === 'Admin') nav.appendChild(b); else nav.insertBefore(b, notif);
+    g.tabs.forEach(function (t) {
+      t.classList.add('nx-item');
+      new MutationObserver(sync).observe(t, { attributes: true, attributeFilter: ['class', 'style'] });
+    });
+    groups.push(g);
+  });
+  document.addEventListener('click', function (e) { if (!panel.contains(e.target)) close(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+  window.addEventListener('resize', close);
+  window.addEventListener('scroll', close, true);
+  sync();
+})();
+</script>
 </body></html>
 <!-- Input tanggal selalu tampil mm/dd/yyyy, apa pun bahasa perangkat. Nilai (value) tetap yyyy-MM-dd. -->
 <style>
